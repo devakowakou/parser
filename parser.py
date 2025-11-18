@@ -15,7 +15,11 @@ V -> "smiled" | "tell" | "were"
 """
 
 NONTERMINALS = """
-S -> N V
+S -> NP VP | VP | S Conj S
+
+NP -> N | Det N | Det Adj N | NP PP | NP Conj NP
+VP -> V | V NP | V PP | Adv VP | VP Adv
+PP -> P NP
 """
 
 grammar = nltk.CFG.fromstring(NONTERMINALS + TERMINALS)
@@ -23,7 +27,6 @@ parser = nltk.ChartParser(grammar)
 
 
 def main():
-
     # If filename specified, read sentence from file
     if len(sys.argv) == 2:
         with open(sys.argv[1]) as f:
@@ -62,17 +65,44 @@ def preprocess(sentence):
     and removing any word that does not contain at least one alphabetic
     character.
     """
-    raise NotImplementedError
+    # Tokenisation simple (alternative si nltk.tokenize pose problème)
+    words = sentence.split()
+    
+    # Filter and process words
+    processed_words = []
+    for word in words:
+        # Remove punctuation and convert to lowercase
+        word_clean = ''.join(char for char in word if char.isalnum()).lower()
+        # Keep only words that contain at least one alphabetic character
+        if word_clean and any(char.isalpha() for char in word_clean):
+            processed_words.append(word_clean)
+    
+    return processed_words
 
 
 def np_chunk(tree):
-    """
-    Return a list of all noun phrase chunks in the sentence tree.
-    A noun phrase chunk is defined as any subtree of the sentence
-    whose label is "NP" that does not itself contain any other
-    noun phrases as subtrees.
-    """
-    raise NotImplementedError
+    chunks = []
+    
+    print("=== All NP subtrees ===")
+    for subtree in tree.subtrees():
+        if subtree.label() == "NP":
+            has_np_descendant = False
+            for descendant in subtree.subtrees():
+                if descendant != subtree and descendant.label() == "NP":
+                    has_np_descendant = True
+                    break
+            
+            status = "CHUNK" if not has_np_descendant else "SKIP (has NP descendant)"
+            print(f"{status}: {subtree}")
+            
+            if not has_np_descendant:
+                chunks.append(subtree)
+    
+    print("=== Final chunks ===")
+    for chunk in chunks:
+        print(f"Chunk: {chunk}")
+    
+    return chunks
 
 
 if __name__ == "__main__":
